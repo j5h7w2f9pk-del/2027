@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Zkušební stránka</title>
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f7f2ea;color:#35221b;font:17px/1.5 system-ui,sans-serif}
+main{width:min(30rem,100% - 3rem);padding:3rem 0}
+h1{font:500 3rem/1.1 Georgia,serif;margin:0 0 .75rem}
+ul{list-style:none;padding:0;margin:2rem 0}
+li{display:flex;justify-content:space-between;gap:1rem;padding:.75rem 0;border-top:1px solid #e0d2c0}
+li:last-child{border-bottom:1px solid #e0d2c0}
+b{font-weight:600}
+.no{color:#7a2a32}
+</style>
+</head>
+<body>
+<main>
+<h1>Funguje to.</h1>
+<p>Když tohle čteš, stránka se tu otevře. Ještě chvilku počkej na výsledky níže.</p>
+<ul>
+<li><span>Ukládání v prohlížeči</span><b id="store">zkouším</b></li>
+<li><span>Přihlášení a data, možnost A</span><b id="a">zkouším</b></li>
+<li><span>Přihlášení a data, možnost B</span><b id="b">zkouším</b></li>
+</ul>
+<p>Pošli mi fotku téhle obrazovky.</p>
+<noscript>Skripty jsou tu vypnuté, appka by nefungovala.</noscript>
+</main>
+<script>
+function show(id,ok){var e=document.getElementById(id);e.textContent=ok?'ano':'ne';e.className=ok?'':'no'}
+try{localStorage.setItem('t','1');show('store',localStorage.getItem('t')==='1');localStorage.removeItem('t')}catch(e){show('store',false)}
+function reach(id,url){var c=new AbortController(),t=setTimeout(function(){c.abort()},10000);
+fetch(url,{mode:'no-cors',cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:c.signal}).then(function(){show(id,true)},function(){show(id,false)}).then(function(){clearTimeout(t)})}
+reach('a','https://firestore.googleapis.com/');
+reach('b','https://supabase.co/');
+</script>
+</body>
+</html>
