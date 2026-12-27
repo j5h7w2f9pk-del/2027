@@ -4,5 +4,8 @@ service cloud.firestore {
     match /users/{uid}/{document=**} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
+    match /inbox/{key}/{document=**} {
+      allow read, create, update: if hashing.sha256(key).toHexString().lower() == '82e2916bbb831c393d7b70c442941ce93ec98def4c229ce6722d50d28994c80c';
+    }
   }
 }

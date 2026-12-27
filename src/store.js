@@ -14,9 +14,22 @@ $('#g-form').onsubmit=async e=>{e.preventDefault();const b=$('#g-go');b.disabled
 $('#g-lost').onclick=async()=>{const m=$('#g-mail').value.trim();if(!m)return msg('Nejdřív napiš svůj e-mail.');try{await sendPasswordResetEmail(auth,m);msg('Pokud tu ten účet je, přijde ti e-mail s odkazem na nové heslo.')}catch(x){msg(why(x))}};
 window.fireOut=()=>signOut(auth).then(()=>location.reload());
 window.fireStore=()=>new Promise(res=>{let done=false;onAuthStateChanged(auth,u=>{if(!u){if(done)return location.reload();gate.hidden=false;page.hidden=true;return}if(done)return;done=true;gate.hidden=true;page.hidden=false;
- const root=['users',u.uid],q={};
+ const root=['users',u.uid],q={},own={},got={};
+ /* the evening task cannot sign in, so it leaves Garmin numbers and weekly content in a letter box that opens only with a long key */
+ const mix=c=>{if(!got[c])return own[c];const o={...own[c]};for(const k in got[c])o[k]={...o[k],...got[c][k]};return o};
+ let on='',told='',tm;
+ const link=cb=>{const m=own.settings?.main;if(!m)return;const h=/^#spojit=([\w-]{40,60})$/.exec(location.hash)?.[1];
+  if(h){history.replaceState(null,'',location.pathname);if(h!==m.inbox){m.inbox=h;setDoc(doc(db,...root,'settings','main'),{v:JSON.stringify(m)}).catch(()=>{})}}
+  if(!m.inbox||on===m.inbox)return;on=m.inbox;
+  for(const c of['garmin','plans']){let first=true;onSnapshot(collection(db,'inbox',on,c),s=>{const o={};s.forEach(d=>{try{o[d.id]=JSON.parse(d.data().v)}catch(_){}});got[c]=o;if(own[c])cb(c,mix(c),false);if(first&&h&&c==='garmin')window.toast?.('Propojeno. Garmin teď chodí sem.');first=false},()=>{on='';if(c==='garmin')window.toast?.('Garmin zatím není propojený. Ve Firebase chybí nová pravidla.')})}};
+ /* what the Sunday evaluation needs, and no more: ticks, goals and travel dates, never notes or titles */
+ const tell=()=>{if(!on||!own.days||!own.months||!own.events)return;clearTimeout(tm);tm=setTimeout(()=>{if(!on)return;const from=new Date(Date.now()-16*864e5).toISOString().slice(0,10),days={},goals={};
+  for(const d in own.days)if(d>=from){const x={};for(const k of['work','lunch','home','french','nik','squats','sweetOk','stepsOk'])if(own.days[d][k]!==undefined)x[k]=own.days[d][k];days[d]=x}
+  for(const m in own.months)goals[m]=(own.months[m].goals||[]).filter(g=>g.k!=='once').map(g=>({k:g.k,t:g.t,from:g.from}));
+  const v=JSON.stringify({days,goals,travel:Object.values(own.events).filter(e=>e.type==='travel').map(e=>({from:e.date,to:e.end||e.date}))});
+  if(v!==told)setDoc(doc(db,'inbox',on,'ticks','now'),{v}).then(()=>told=v,()=>{})},1500)};
  /* each record is kept as one JSON text, because Firestore has no lists inside lists */
- res({name:'fire',start(cb,bad){for(const c of COLS)onSnapshot(collection(db,...root,c),{includeMetadataChanges:true},s=>{if(s.metadata.hasPendingWrites)return;const o={};s.forEach(d=>{try{o[d.id]=JSON.parse(d.data().v)}catch(_){}});const go=()=>cb(c,o,s.metadata.fromCache);if(c!=='media')return go();const js=o.glow?.js;delete o.glow;line=line.then(()=>routine(js)).then(go,go)},bad)},
+ res({name:'fire',start(cb,bad){for(const c of COLS)onSnapshot(collection(db,...root,c),{includeMetadataChanges:true},s=>{if(s.metadata.hasPendingWrites)return;const o={};s.forEach(d=>{try{o[d.id]=JSON.parse(d.data().v)}catch(_){}});const go=()=>{own[c]=o;cb(c,mix(c),s.metadata.fromCache);link(cb);if(!s.metadata.fromCache)tell()};if(c!=='media')return go();const js=o.glow?.js;delete o.glow;line=line.then(()=>routine(js)).then(go,go)},bad)},
   set(c,k,v){const id=c+'/'+k,r=doc(db,...root,c,k),p=(q[id]||Promise.resolve()).catch(()=>{}).then(()=>v===null?deleteDoc(r):setDoc(r,{v:JSON.stringify(v)}));q[id]=p;return p}})})});
 let line=Promise.resolve(),had='';
 /* the private care routine is a script kept in the owner's own data */
