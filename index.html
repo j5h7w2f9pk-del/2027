@@ -1,40 +1,39 @@
 <!DOCTYPE html>
-<html lang="cs">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow">
-<title>Zkušební stránka</title>
-<style>
-body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f7f2ea;color:#35221b;font:17px/1.5 system-ui,sans-serif}
-main{width:min(30rem,100% - 3rem);padding:3rem 0}
-h1{font:500 3rem/1.1 Georgia,serif;margin:0 0 .75rem}
-ul{list-style:none;padding:0;margin:2rem 0}
-li{display:flex;justify-content:space-between;gap:1rem;padding:.75rem 0;border-top:1px solid #e0d2c0}
-li:last-child{border-bottom:1px solid #e0d2c0}
-b{font-weight:600}
-.no{color:#7a2a32}
-</style>
-</head>
-<body>
-<main>
-<h1>Funguje to.</h1>
-<p>Když tohle čteš, stránka se tu otevře. Ještě chvilku počkej na výsledky níže.</p>
-<ul>
-<li><span>Ukládání v prohlížeči</span><b id="store">zkouším</b></li>
-<li><span>Přihlášení a data, možnost A</span><b id="a">zkouším</b></li>
-<li><span>Přihlášení a data, možnost B</span><b id="b">zkouším</b></li>
-</ul>
-<p>Pošli mi fotku téhle obrazovky.</p>
-<noscript>Skripty jsou tu vypnuté, appka by nefungovala.</noscript>
+<html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#F7F2EA">
+<title>2027</title>
+<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="app.css"></head><body>
+<div id="gate" hidden><form id="g-form"><h1>2027</h1><label>E-mail<input id="g-mail" type="email" autocomplete="username" required></label><label>Heslo<input id="g-pass" type="password" autocomplete="current-password" required></label><p id="g-msg" role="alert"></p><button class="btn" id="g-go">Přihlásit</button><button type="button" class="lk" id="g-lost">Zapomněla jsem heslo</button></form></div>
+<div id="page" hidden>
+<main id="left">
+  <header>
+    <div class="top"><span id="brand">2027</span><nav aria-label="Měsíc"><button id="prev" aria-label="Předchozí měsíc">‹</button><button id="now">Dnes</button><button id="next" aria-label="Další měsíc">›</button></nav></div>
+    <div id="sec" role="navigation" aria-label="Sekce"><button data-go="s-week">Týden</button><button data-go="s-pod">Podcast</button><button data-go="s-kids">Děti</button><button data-go="s-fr">Francouzština</button><button data-go="s-books">Knížky</button><button data-go="s-vis">Nástěnka</button></div>
+    <h1 id="mname"></h1><p id="motto"></p>
+  </header>
+  <section id="calwrap" aria-label="Kalendář měsíce"><div id="dow"></div><div id="cal"></div></section>
+  <section id="goalsec"><div class="hd"><h2 id="gh">Tento měsíc</h2><button class="lk" id="editgoals">Upravit cíle</button></div><div id="goals"></div></section>
+  <section id="s-week"></section>
+  <section id="linesec"><h2>Důležité věci, které jsem udělala</h2><div id="lines"></div></section>
+  <p id="foot" role="status"></p>
 </main>
-<script>
-function show(id,ok){var e=document.getElementById(id);e.textContent=ok?'ano':'ne';e.className=ok?'':'no'}
-try{localStorage.setItem('t','1');show('store',localStorage.getItem('t')==='1');localStorage.removeItem('t')}catch(e){show('store',false)}
-function reach(id,url){var c=new AbortController(),t=setTimeout(function(){c.abort()},10000);
-fetch(url,{mode:'no-cors',cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:c.signal}).then(function(){show(id,true)},function(){show(id,false)}).then(function(){clearTimeout(t)})}
-reach('a','https://firestore.googleapis.com/');
-reach('b','https://supabase.co/');
-</script>
-</body>
-</html>
+<aside id="right"><div id="photo"></div><div id="day"></div></aside>
+<div id="more"><section id="s-pod"></section><section id="s-kids"></section><section id="s-fr"></section><section id="s-books"></section><section id="s-vis"></section></div>
+</div>
+<dialog id="ed" aria-labelledby="edh"><form id="ef" method="dialog">
+  <h2 id="edh">Přidat do měsíce</h2>
+  <label class="w">Co<input id="e-title" required maxlength="80" autocomplete="off"></label>
+  <label>Datum<input id="e-date" type="date" required></label><label>Poslední den, když je to delší<input id="e-end" type="date"></label>
+  <label>Čas<input id="e-time" type="time"></label>
+  <label>Druh<select id="e-type"><option value="family">Rodina</option><option value="us">Jen my dva</option><option value="podcast">Podcast</option><option value="travel">Cesta</option><option value="me">Já</option><option value="other">Jiné</option></select></label>
+  <label>Opakování<select id="e-rep"><option value="">Neopakuje se</option><option value="weekly">Každý týden</option></select></label><label id="unl">Do kdy<input id="e-until" type="date"></label>
+  <label class="w">Poznámka<input id="e-note" maxlength="200" autocomplete="off"></label>
+  <p id="e-err" class="w" role="alert"></p>
+  <div class="w row"><button class="btn" id="e-save">Uložit</button><button type="button" class="lk" id="e-cancel">Zrušit</button><button type="button" class="lk" id="e-del">Smazat</button></div>
+</form></dialog>
+<dialog id="it" aria-labelledby="ith"><form id="itf" method="dialog"></form></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="store.js"></script><script src="glow.js"></script><script src="app.js"></script>
+</body></html>
