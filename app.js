@@ -137,7 +137,7 @@ function kidLine(){const k=cfg().kid;if(!k)return'';
  return n<=0?`${E(k.name)} přijede dnes.`:n===1?`${E(k.name)} přijede zítra.`:`${E(k.name)} přijede za ${pl(n,'den','dny','dní')}.`}
 function day(){
  const x=D(sel),w=dow(sel),W=S.weeks[wid(sel)]||{},p=glowPlan(),isT=sel===today(),nowB=isT?block():'morning',es=evs(sel),st=S.garmin.days?.[sel]?.steps;
- const nk=nikOn(sel),due=items('todo').filter(t=>!t.done&&t.date&&(t.date===sel||(isT&&t.date<sel)));
+ const nk=nikOn(sel),due=[...items('wk').filter(t=>t.week===wid(sel)&&+t.day===w).map(t=>({...t,date:add(mon(sel),t.day-1),wk:1})),...items('todo').filter(t=>!t.done&&t.date&&(t.date===sel||(isT&&t.date<sel)))];
  const office=w<=4&&!es.some(e=>e.type==='travel'),sum={
   morning:[office&&(x.french?'francouzština hotová':'francouzština'),x.sweet&&E(x.sweet)],
   midday:[x.lunch?'oběd splněn':'oběd',works(sel).length?'pohyb splněn':''],
@@ -149,7 +149,7 @@ function day(){
   afternoon:tick('snack','Dobrá svačina')+tick('sweetOk',x.sweet?`Vychutnala jsem si: ${E(x.sweet)}`:'Vychutnala jsem si svoje sladké')+tick('home','Deset minut pro domov')+(nk?tick('nik',`${E(cfg().baby||'Malá')}: ${E(nk.t)}`,`${E(nk.do)} <i lang="en">${E(nk.say)}</i>`):'')+`<p class="sub">Tento týden je moje</p>`+tick('wk:laundry','Prádlo, od pračky až po skříň','',!!W.laundry)+tick('wk:beds','Povlečení a ručníky','',!!W.beds)+(kidWeek(sel)||(w===7&&kidWeek(add(sel,1)))?two('d-two',kidWeek(sel)?wid(sel):wid(add(sel,1)),!kidWeek(sel)):''),
   evening:(st!=null?tick('stepsOk',`${(+st).toLocaleString('cs-CZ')} kroků`,'Z Garminu',stepsOk(sel)):tick('stepsOk','7 000 kroků'))+tick('squats','100 dřepů','Bonus')+tick('stretch','Protažení nebo lehké činky','Bonus')+glow(p,'pm')+`<label class="fl" for="d-line">Dnes jsem udělala důležitou věc, a to:</label><textarea id="d-line" data-f="line" maxlength="280">${E(x.line)}</textarea>`};
  const names={morning:'Ráno',midday:'Poledne',afternoon:'Odpoledne',evening:'Večer'},order=['morning','midday','afternoon','evening'],i=order.indexOf(nowB);
- $('#day').innerHTML=`<h2>${isT?'Dnes':DL[w-1]}</h2><p id="kidline">${isT?DL[w-1]+', ':''}${dm(sel)}. ${kidLine()}</p><div class="evs">${es.map(e=>`<button class="e" data-ev="${E(e.id)}"><span>${E(e.time||(e.type==='travel'?'Cesta':''))}</span><span>${E(e.title)}${e.note?`<br><small class="m">${E(e.note)}</small>`:''}</span></button>`).join('')}${due.map(t=>`<button class="tk" data-idone="${E(t.id)}" aria-pressed="false"><span class="bx"></span><span>${E(t.title)}<small>Podcast${t.date<sel?', mělo být do '+dm(t.date):''}</small></span></button>`).join('')}<button class="lk" style="padding-left:0" id="addev">Přidat událost</button></div>`
+ $('#day').innerHTML=`<h2>${isT?'Dnes':DL[w-1]}</h2><p id="kidline">${isT?DL[w-1]+', ':''}${dm(sel)}. ${kidLine()}</p><div class="evs">${es.map(e=>`<button class="e" data-ev="${E(e.id)}"><span>${E(e.time||(e.type==='travel'?'Cesta':''))}</span><span>${E(e.title)}${e.note?`<br><small class="m">${E(e.note)}</small>`:''}</span></button>`).join('')}${due.map(t=>`<button class="tk" data-idone="${E(t.id)}" aria-pressed="${!!t.done}"><span class="bx"></span><span>${E(t.title)}<small>${t.wk?'Z týdenního seznamu':'Podcast'}${t.date<sel?', mělo být '+(t.wk?'':'do ')+dm(t.date):''}</small></span></button>`).join('')}<button class="lk" style="padding-left:0" id="addev">Přidat událost</button></div>`
  +[...order.slice(i),...order.slice(0,i)].map(k=>`<details data-b="${k}" ${(openBlock[k]??k===nowB)?'open':''}><summary><h3>${names[k]}</h3><span class="m">${sum[k].filter(Boolean).join(', ')}</span></summary><div class="in">${B[k]}</div></details>`).join('')}
 
 function look(){const i=+cur.slice(5)-1,[ph,mo,ac,po]=LOOK[i];$('#mname').textContent=MN[i];$('#motto').textContent=mo;$('#brand').textContent=cur.slice(0,4);document.documentElement.style.setProperty('--acc',ac);$('#photo').style.backgroundImage=pic(ph)?`url(${pic(ph)})`:'';$('#photo').style.backgroundPosition=po||''}
@@ -157,7 +157,7 @@ let raf,down=false;
 function draw(){if(down){pending=true;return}
  if(document.activeElement?.closest?.('#page')&&/INPUT|TEXTAREA/.test(document.activeElement.tagName)){pending=true;calendar();goals();lines();return}
  cancelAnimationFrame(raf);raf=requestAnimationFrame(paint)}
-function paint(){const qv=[...document.querySelectorAll('[data-q] input')].map(i=>[i.id,i.value]);const a=document.activeElement,key=a?.closest?.('#page')&&[...a.attributes].find(t=>/^data-/.test(t.name));pending=false;look();calendar();goals();lines();day();more();for(const[i,v]of qv){const el=document.getElementById(i);if(el)el.value=v}
+function paint(){const qv=[...document.querySelectorAll('[data-q] input')].map(i=>[i.id,i.value]);const a=document.activeElement,key=a?.closest?.('#page')&&[...a.attributes].find(t=>/^data-/.test(t.name));pending=false;look();calendar();goals();lines();day();weekList();more();for(const[i,v]of qv){const el=document.getElementById(i);if(el)el.value=v}
  if(key)document.querySelector(`#page [${key.name}="${CSS.escape(key.value)}"]`)?.focus({preventScroll:true})}
 
 /* ---------- actions ---------- */
@@ -183,6 +183,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(s.ev)return s.ev.startsWith('i:')?openIt(s.ev.slice(2)):openEv(s.ev);
  if(s.it)return openIt(s.it);
  if(s.inew)return openIt(null,s.inew);
+ if(s.wgo){sel=s.wgo;const m=sel.slice(0,7);cur=m<startMonth()?startMonth():m;openBlock={};return paint()}
+ if(s.wold){const free=WMAX-wkOf(wid(sel)).filter(x=>!x.done).length,L=wkOld();if(s.wold==='drop'){L.forEach(({id,...x})=>save('items',id,{...x,off:true}));return toast('Dobře, nechávám to být')}
+  L.slice(0,free).forEach(({id,...x})=>save('items',id,{...x,week:wid(sel),day:'0'}));return L.length>free?toast('Přesunula jsem jen část, víc než deset věcí na týden nedávej'):undefined}
  if(s.idone){const t=S.items[s.idone];return save('items',s.idone,{...t,done:!t.done,doneAt:t.done?'':today()})}
  if(s.iep){const t=S.items[s.iep];return openIt(s.iep,'ep',t)}
  if(s.say)return say(s.say);
@@ -217,16 +220,27 @@ const kc=n=>Math.round(+n||0).toLocaleString('cs-CZ')+' Kč';
 const wmon=w=>add(mon(w.slice(0,4)+'-01-04'),(+w.slice(5)-1)*7);
 const span=m=>{const e=add(m,6);return(m.slice(5,7)===e.slice(5,7)?pd(m).getDate()+'.':dm(m))+' až '+dm(e)};
 const STATUS={plan:'Naplánováno',rec:'Natočeno',out:'Venku'},BOOK={want:'Chci přečíst',now:'Právě čtu',read:'Přečteno'};
+const WDAY={0:'Kdykoli',1:'Pondělí',2:'Úterý',3:'Středa',4:'Čtvrtek',5:'Pátek',6:'Sobota',7:'Neděle'},WMAX=10;let wkDay='0';
 const FORM={
  ep:{h:'Epizoda',f:[['title','Název nebo téma','text',1],['date','Kdy vychází','date'],['status','Stav','sel',0,STATUS],['note','Poznámka','area']]},
  topic:{h:'Téma do banky',f:[['title','Téma','text',1],['note','Poznámka, otázky, odkaz','area']]},
  tip:{h:'Tip do banky',f:[['title','Tip','text',1],['note','Odkaz, od koho, proč ho doporučuju','area']]},
+ wk:{h:'Úkol na týden',f:[['title','Co chci udělat','text',1],['day','Kdy','sel',0,WDAY]]},
  todo:{h:'Úkol k podcastu',f:[['title','Co zařídit','text',1],['date','Do kdy','date']]},
  inc:{h:'Příjem z podcastu',f:[['amt','Kolik z toho je tvoje, před zdaněním (Kč)','num',1],['date','Kdy','date',1],['note','Od koho nebo za co','text']]},
  acct:{h:'Kolik leží na účtu firmy',f:[['amt','Zůstatek (Kč)','num',1],['date','Ke dni','date',1]]},
  trick:{h:'Trik, na kterém teď pracuje',f:[['title','Trik','text',1],['date','Kdy ho dal','date']]},
  book:{h:'Knížka',f:[['title','Název','text',1],['author','Autor','text'],['status','Stav','sel',0,BOOK],['note','Proč mě zaujala','area'],['img','Obálka z telefonu nebo počítače','img']]},
  vis:{h:'Obrázek na nástěnku',f:[['title','Co na něm je','text',1],['img','Obrázek','img']]}};
+/* the short list for one week: at most ten open things, some of them tied to a day */
+const wkOf=w=>items('wk').filter(x=>x.week===w).sort((a,b)=>!!a.done-!!b.done||(+a.day||8)-(+b.day||8)||(a.at||0)-(b.at||0)),wkOld=()=>items('wk').filter(x=>x.week<wid(today())&&!x.done&&!x.off).sort((a,b)=>(a.at||0)-(b.at||0));
+function weekList(){const w=wid(sel),now=wid(today()),nx=wid(add(today(),7)),L=wkOf(w),open=L.filter(x=>!x.done).length,old=w===now?wkOld():[],td=dow(today());
+ const chip=x=>{const d=+x.day;if(!d)return'';const late=!x.done&&(w<now||(w===now&&d<td)),t=w===now&&d===td&&!x.done;return`<i class="dy${t?' t':late?' l':''}" title="${WDAY[d]}">${t?'Dnes':DN[d-1]}</i>`};
+ $('#wkl').innerHTML=`<div class="hd"><h2>${w===now?'Tento týden':w===nx?'Příští týden':'Týden '+span(mon(sel))}</h2>${w===now?`<button class="lk" data-wgo="${mon(add(today(),7))}">Příští týden</button>`:`<button class="lk" data-wgo="${today()}">Tento týden</button>`}</div>
+ ${old.length?`<p class="old">Z minula zbylo: ${E(old.map(x=>x.title).join(', '))}<br><button class="lk" data-wold="move">Přesunout sem</button><button class="lk" data-wold="drop">Nechat být</button></p>`:''}
+ <div class="wl">${L.map(x=>`<div><button class="ck" data-idone="${E(x.id)}" aria-pressed="${!!x.done}" aria-label="Hotovo: ${E(x.title)}"><span class="bx"></span></button><button class="tt" data-it="${E(x.id)}"><b>${E(x.title)}</b></button>${chip(x)}</div>`).join('')}</div>
+ ${open>=WMAX?'<p class="mu">Deset věcí na týden stačí. Další přidáš, až něco dokončíš nebo smažeš.</p>':`<form class="quick" data-q="wk"><label class="vh" for="q-wk">Co chci udělat</label><input id="q-wk" maxlength="80" placeholder="${w===now||w===nx?`Co chci ${w===nx?'příští':'tento'} týden udělat`:'Co chci ten týden udělat'}" autocomplete="off"><label class="vh" for="wk-day">Který den</label><select id="wk-day">${Object.entries(WDAY).map(([v,n])=>`<option value="${v}"${v===wkDay?' selected':''}>${n}</option>`).join('')}</select><button>Přidat</button></form>`}`;
+ $('#wk-day')?.addEventListener('change',e=>wkDay=e.target.value)}
 let itId=null,itKind='',itImg='';
 function openIt(id,kind,pre){const x=S.items[id]||{date:kind==='inc'||kind==='acct'?today():''};itId=id;itKind=kind||x.kind;itImg=x.img||'';const F=FORM[itKind],isNew=!S.items[id]||(pre&&pre.kind!==itKind);
  $('#itf').innerHTML=`<h2 id="ith">${F.h}</h2>`+F.f.map(([k,l,t,r,o])=>`<label class="w">${l}${t==='sel'?`<select id="i-${k}">${Object.entries(o).map(([v,n])=>`<option value="${v}" ${x[k]===v?'selected':''}>${n}</option>`).join('')}</select>`:t==='area'?`<textarea id="i-${k}" maxlength="600">${E(x[k])}</textarea>`:t==='img'?`<input id="i-img" type="file" accept="image/*">`:`<input id="i-${k}" type="${t==='date'?'date':'text'}" ${t==='num'?'inputmode="decimal"':''} maxlength="160" value="${E(x[k])}" autocomplete="off">`}</label>`).join('')
@@ -243,7 +257,7 @@ $('#itf').onsubmit=e=>{e.preventDefault();const F=FORM[itKind],v={...S.items[itI
  if(itKind==='vis'&&!v.img)return $('#i-err').textContent='Ještě vyber obrázek.';
  if(itKind==='trick')v.done=!!v.date;
  if(save('items',itId||newId(),v)){$('#it').close();draw()}};
-document.addEventListener('submit',e=>{const k=e.target.dataset?.q;if(!k)return;e.preventDefault();const i=e.target.querySelector('input'),t=i.value.trim();if(!t)return;if(save('items',newId(),{kind:k,title:t,at:Date.now()})){i.value='';paint();document.getElementById('q-'+k)?.focus({preventScroll:true})}});
+document.addEventListener('submit',e=>{const k=e.target.dataset?.q;if(!k)return;e.preventDefault();const i=e.target.querySelector('input'),t=i.value.trim();if(!t)return;if(save('items',newId(),{kind:k,title:t,at:Date.now(),...(k==='wk'?{week:wid(sel),day:wkDay}:{})})){i.value='';wkDay='0';paint();document.getElementById('q-'+k)?.focus({preventScroll:true})}});
 const quick=(k,l,ph)=>`<form class="quick" data-q="${k}"><label class="vh" for="q-${k}">${l}</label><input id="q-${k}" maxlength="160" placeholder="${ph}" autocomplete="off"><button>Přidat</button></form>`;
 const byDate=(a,b)=>(a.date||'9')<(b.date||'9')?-1:1;
 
