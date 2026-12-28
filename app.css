@@ -153,3 +153,8 @@ dialog{border-radius:24px}#toast{border-radius:24px}#wkl .old{border-radius:14px
 .fits{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:0 36px}.fits>div{border-top:1px solid var(--line);padding:12px 0}.fits b{font:500 22px/1.2 var(--d)}
 .pks{columns:3 270px;column-gap:44px;margin-top:10px}.pks>div{break-inside:avoid;padding-bottom:10px}.pks h3 small{font:14px/1 var(--b);color:var(--mut);margin-left:6px}.pr{display:flex;align-items:center;border-bottom:1px solid var(--line)}.pk{flex:1;display:flex;gap:13px;align-items:center;min-height:48px;padding:6px 0;text-align:left;overflow-wrap:anywhere}.pk small{display:block;font-size:14px;color:var(--mut)}.pk[aria-pressed=true]>span+span{color:var(--mut);text-decoration:line-through}
 .pn label{display:block;margin:10px 0 8px;color:var(--mut)}.pn textarea{display:block;width:100%;max-width:640px;border:1px solid #CDBCAB;border-radius:3px;background:#fff;padding:10px 12px;font-size:16px;margin-bottom:12px}
+
+/* food ideas and the weekend pair */
+.tips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px;margin:16px 0 8px}.tips p{background:var(--paper);border-radius:var(--r);padding:20px;font:500 22px/1.3 var(--d)}
+#s-food .cols{align-items:start!important}#s-food h4{margin:16px 0 0;font-size:14px;font-weight:500;color:var(--mut)}#s-food .fd{flex:1;min-width:0}#s-food .fd p{color:var(--mut);font-size:15px}#s-food .ln .lk{flex:none;background:var(--l1)}
+#wend{margin-top:18px}#wend .note{font-size:15px;color:var(--onm)}

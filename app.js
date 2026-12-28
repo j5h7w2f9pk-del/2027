@@ -41,12 +41,14 @@ const HAB={
  strength:{n:'Silové tréninky',u:'times',c:d=>works(d).filter(k=>WORK.find(w=>w[0]===k)?.[2]).length},
  steps:{n:'Dny nad 7 000 kroků',u:'days',c:d=>+stepsOk(d)},
  lunch:{n:'Pořádný oběd v práci',u:'office days',c:d=>+!!D(d).lunch,days:[1,2,3,4]},
+ protein:{n:'Bílkoviny ve třech jídlech',u:'days',c:d=>+(D(d).pB&&D(d).lunch&&D(d).pD?1:0)},
  home:{n:'Deset minut pro domov',u:'days',c:d=>+!!D(d).home},
  french:{n:'Francouzština v autě',u:'mornings',c:d=>+!!D(d).french,days:[1,2,3,4]},
  nik:{n:'Angličtina s malou',u:'days',c:d=>+!!D(d).nik,days:[1,2,3,4,5]},
  squats:{n:'100 dřepů',u:'days',c:d=>+!!D(d).squats},
  sweet:{n:'Jedno vybrané sladké',u:'days',c:d=>+!!D(d).sweetOk}};
-const LUNCH=['Velký skyr, banán, ořechy','Toust se šunkou a sýrem, rajčata','Cottage, celozrnný chléb, kefír'];
+/* the weekend: pick two small things, no more */
+const WEND={protein:'Bílkoviny ve dvou jídlech',walk:'Procházka',water:'Dva litry vody',treat:'Jedna dobrota, na kterou se těším',move:'Cvičení, které v týdnu nevyšlo'};
 
 /* ---------- data ---------- */
 const S={days:{},events:{},months:{},weeks:{},settings:{},garmin:{},items:{},plans:{}};
@@ -135,6 +137,9 @@ function kidLine(){const k=cfg().kid;if(!k)return'';
  if(kidWeek(sel))return`Tento týden je tu ${E(k.name)}.`;
  let d=mon(sel);while(!kidWeek(d))d=add(d,7);d=add(d,-1);const n=diff(d,sel);
  return n<=0?`${E(k.name)} přijede dnes.`:n===1?`${E(k.name)} přijede zítra.`:`${E(k.name)} přijede za ${pl(n,'den','dny','dní')}.`}
+/* shown from Friday, so there is time to choose */
+function wend(w){if(w<5)return'';const A=S.weeks[wid(sel)]?.we||{},on=Object.keys(WEND).filter(k=>k in A);
+ return`<div id="wend"><h3>Víkend</h3><p class="note">${on.length<2?'Vyber si dvě věci. Víc jich není potřeba.':on.every(k=>A[k])?'Obojí máš. Zbytek víkendu je volno.':'Tyhle dvě stačí.'}</p>${on.map(k=>`<button class="tk" data-we="${k}" aria-pressed="${!!A[k]}"><span class="bx"></span><span>${WEND[k]}</span></button>`).join('')}${on.length<2?`<div class="chips">${Object.keys(WEND).filter(k=>!(k in A)).map(k=>`<button data-we="${k}">${WEND[k]}</button>`).join('')}</div>`:'<button class="lk" data-we="reset">Vybrat jiné</button>'}</div>`}
 function day(){
  const x=D(sel),w=dow(sel),W=S.weeks[wid(sel)]||{},p=glowPlan(),isT=sel===today(),nowB=isT?block():'morning',es=evs(sel),st=S.garmin.days?.[sel]?.steps;
  const nk=nikOn(sel),due=[...items('wk').filter(t=>t.week===wid(sel)&&+t.day===w).map(t=>({...t,date:add(mon(sel),t.day-1),wk:1})),...items('todo').filter(t=>!t.done&&t.date&&(t.date===sel||(isT&&t.date<sel)))];
@@ -144,12 +149,12 @@ function day(){
   afternoon:[x.home?'domov splněn':'deset minut pro domov'],
   evening:[E(glowSay(p,'pm').replace('Večer: ','').replace(/\.$/,''))]};
  const B={
-  morning:glow(p,'am')+(office?tick('french','Francouzština v autě'):'')+`<label class="fl" for="d-sweet">Moje dnešní sladké</label><input type="text" id="d-sweet" data-f="sweet" maxlength="80" value="${E(x.sweet)}" placeholder="Vyber si teď, dej si později" autocomplete="off">`,
-  midday:tick('lunch','Pořádný oběd')+`<div class="chips">${LUNCH.map(l=>`<button data-lunch="${E(l)}" aria-pressed="${x.food===l}">${E(l)}</button>`).join('')}</div><label class="fl" for="d-food">Co jsem jedla, když to chci zapsat</label><input type="text" id="d-food" data-f="food" maxlength="200" value="${E(x.food)}" autocomplete="off">`,
+  morning:tick('pB','Bílkoviny ke snídani')+glow(p,'am')+(office?tick('french','Francouzština v autě'):'')+`<label class="fl" for="d-sweet">Moje dnešní sladké</label><input type="text" id="d-sweet" data-f="sweet" maxlength="80" value="${E(x.sweet)}" placeholder="Vyber si teď, dej si později" autocomplete="off">`,
+  midday:tick('lunch','Pořádný oběd','S pořádnou porcí bílkovin')+`<label class="fl" for="d-food">Co to bylo, když to chci zapsat</label><input type="text" id="d-food" data-f="food" maxlength="200" value="${E(x.food)}" autocomplete="off">`,
   afternoon:tick('snack','Dobrá svačina')+tick('sweetOk',x.sweet?`Vychutnala jsem si: ${E(x.sweet)}`:'Vychutnala jsem si svoje sladké')+tick('home','Deset minut pro domov')+(nk?tick('nik',`${E(cfg().baby||'Malá')}: ${E(nk.t)}`,`${E(nk.do)} <i lang="en">${E(nk.say)}</i>`):'')+`<p class="sub">Tento týden je moje</p>`+tick('wk:laundry','Prádlo, od pračky až po skříň','',!!W.laundry)+tick('wk:beds','Povlečení a ručníky','',!!W.beds)+(kidWeek(sel)||(w===7&&kidWeek(add(sel,1)))?two('d-two',kidWeek(sel)?wid(sel):wid(add(sel,1)),!kidWeek(sel)):''),
-  evening:(st!=null?tick('stepsOk',`${(+st).toLocaleString('cs-CZ')} kroků`,'Z Garminu',stepsOk(sel)):tick('stepsOk','7 000 kroků'))+tick('squats','100 dřepů','Bonus')+tick('stretch','Protažení nebo lehké činky','Bonus')+glow(p,'pm')+`<label class="fl" for="d-line">Dnes jsem udělala důležitou věc, a to:</label><textarea id="d-line" data-f="line" maxlength="280">${E(x.line)}</textarea>`};
+  evening:tick('pD','Bílkoviny k večeři')+(st!=null?tick('stepsOk',`${(+st).toLocaleString('cs-CZ')} kroků`,'Z Garminu',stepsOk(sel)):tick('stepsOk','7 000 kroků'))+tick('squats','100 dřepů','Bonus')+tick('stretch','Protažení nebo lehké činky','Bonus')+glow(p,'pm')+`<label class="fl" for="d-line">Dnes jsem udělala důležitou věc, a to:</label><textarea id="d-line" data-f="line" maxlength="280">${E(x.line)}</textarea>`};
  const names={morning:'Ráno',midday:'Poledne',afternoon:'Odpoledne',evening:'Večer'},order=['morning','midday','afternoon','evening'],i=order.indexOf(nowB);
- $('#day').innerHTML=`<h2>${isT?'Dnes':DL[w-1]}</h2><p id="kidline">${isT?DL[w-1]+', ':''}${dm(sel)}. ${kidLine()}</p><div class="evs">${es.map(e=>`<button class="e" data-ev="${E(e.id)}"><span>${E(e.time||(e.type==='travel'?'Cesta':''))}</span><span>${E(e.title)}${e.note?`<br><small class="m">${E(e.note)}</small>`:''}</span></button>`).join('')}${due.map(t=>`<button class="tk" data-idone="${E(t.id)}" aria-pressed="${!!t.done}"><span class="bx"></span><span>${E(t.title)}<small>${t.wk?'Z týdenního seznamu':'Podcast'}${t.date<sel?', mělo být '+(t.wk?'':'do ')+dm(t.date):''}</small></span></button>`).join('')}${packs().filter(p=>sel>=add(p.e.date,-1)&&sel<=(p.e.end||p.e.date)).map(p=>`<button class="e" data-go="s-pack"><span>Kufr</span><span>Sbaleno ${packN(p.list)}</span></button>`).join('')}<button class="lk" style="padding-left:0" id="addev">Přidat událost</button></div><div id="mov"><h3>Pohyb</h3><div class="chips">${WORK.map(([k,n])=>`<button data-work="${k}" aria-pressed="${works(sel).includes(k)}">${n}</button>`).join('')}</div>${(S.garmin.acts?.[sel]||[]).length?`<p class="note">Z Garminu: ${S.garmin.acts[sel].map(a=>`${E(a.n)}, ${E(a.m)} min`).join('; ')}</p>`:''}</div>`
+ $('#day').innerHTML=`<h2>${isT?'Dnes':DL[w-1]}</h2><p id="kidline">${isT?DL[w-1]+', ':''}${dm(sel)}. ${kidLine()}</p><div class="evs">${es.map(e=>`<button class="e" data-ev="${E(e.id)}"><span>${E(e.time||(e.type==='travel'?'Cesta':''))}</span><span>${E(e.title)}${e.note?`<br><small class="m">${E(e.note)}</small>`:''}</span></button>`).join('')}${due.map(t=>`<button class="tk" data-idone="${E(t.id)}" aria-pressed="${!!t.done}"><span class="bx"></span><span>${E(t.title)}<small>${t.wk?'Z týdenního seznamu':'Podcast'}${t.date<sel?', mělo být '+(t.wk?'':'do ')+dm(t.date):''}</small></span></button>`).join('')}${packs().filter(p=>sel>=add(p.e.date,-1)&&sel<=(p.e.end||p.e.date)).map(p=>`<button class="e" data-go="s-pack"><span>Kufr</span><span>Sbaleno ${packN(p.list)}</span></button>`).join('')}<button class="lk" style="padding-left:0" id="addev">Přidat událost</button></div><div id="mov"><h3>Pohyb</h3><div class="chips">${WORK.map(([k,n])=>`<button data-work="${k}" aria-pressed="${works(sel).includes(k)}">${n}</button>`).join('')}</div>${(S.garmin.acts?.[sel]||[]).length?`<p class="note">Z Garminu: ${S.garmin.acts[sel].map(a=>`${E(a.n)}, ${E(a.m)} min`).join('; ')}</p>`:''}</div>`+wend(w)
  +[...order.slice(i),...order.slice(0,i)].map(k=>`<details data-b="${k}" ${(openBlock[k]??k===nowB)?'open':''}><summary><h3>${names[k]}</h3><span class="m">${sum[k].filter(Boolean).join(', ')}</span></summary><div class="in">${B[k]}</div></details>`).join('')}
 
 function look(){const i=+cur.slice(5)-1,[ph,mo,ac,po]=LOOK[i];$('#mname').textContent=MN[i];$('#motto').textContent=mo;$('#brand').textContent=cur.slice(0,4);document.documentElement.style.setProperty('--acc',ac);$('#photo').style.backgroundImage=pic(ph)?`url(${pic(ph)})`:'';$('#photo').style.backgroundPosition=po||''}
@@ -200,7 +205,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(a==='set')return save('settings','main',{...cfg(),[k]:k==='led'?(cfg().led?'':today()):!cfg()[k]});
   if(a==='stepsOk'&&+steps(sel)>=7000)return toast('Kroky se berou z Garminu');
   return setDay({[a]:!D(sel)[a]})}
- if(s.lunch){const on=D(sel).food===s.lunch;return setDay(on?{food:'',lunch:false}:{food:s.lunch,lunch:true})}
+ if(s.we){const w=wid(sel),W=S.weeks[w]||{},A={...W.we};if(s.we==='reset')return save('weeks',w,{...W,we:{}});if(s.we in A)A[s.we]=!A[s.we];else if(Object.keys(A).length<2)A[s.we]=false;return save('weeks',w,{...W,we:A})}
+ if(s.fmore){foodTurn[s.fmore]=(foodTurn[s.fmore]||0)+1;return foodSec()}
+ if(s.fadd){const[k,i]=s.fadd.split(':'),have=new Set(items('shop').filter(x=>!x.done).map(x=>x.title.toLowerCase())),L=(S.plans.food?.[k]?.[+i]?.s||[]).filter(x=>!have.has(x.toLowerCase()));if(!L.length)return toast('Všechno už na seznamu je');const at=Date.now();if(L.map((x,j)=>save('items',newId()+j,{kind:'shop',title:x,at:at+j})).every(Boolean))toast('Přidáno na nákupní seznam');return}
+ if(s.sclear){const L=items('shop').filter(x=>x.done);L.forEach(x=>save('items',x.id,null));return toast('Koupené věci jsou pryč',()=>L.forEach(({id,...x})=>save('items',id,x)))}
  if(s.work){if(autoWork(sel).includes(s.work))return toast('Tohle se bere z Garminu');const a=D(sel).work||[];return setDay({work:a.includes(s.work)?a.filter(x=>x!==s.work):[...a,s.work]})}
  if(s.gs){const[sl,...r]=s.gs.split(':'),id=r.join(':'),k='glow_'+sl,a=D(sel)[k]||[];return setDay({[k]:a.includes(id)?a.filter(x=>x!==id):[...a,id]})}
  const G=[...(S.months[cur]?.goals||[])];
@@ -228,6 +236,7 @@ const FORM={
  topic:{h:'Téma do banky',f:[['title','Téma','text',1],['note','Poznámka, otázky, odkaz','area']]},
  tip:{h:'Tip do banky',f:[['title','Tip','text',1],['note','Odkaz, od koho, proč ho doporučuju','area']]},
  wk:{h:'Úkol na týden',f:[['title','Co chci udělat','text',1],['day','Kdy','sel',0,WDAY]]},
+ shop:{h:'Na nákup',f:[['title','Co koupit','text',1]]},
  todo:{h:'Úkol k podcastu',f:[['title','Co zařídit','text',1],['date','Do kdy','date']]},
  inc:{h:'Příjem z podcastu',f:[['amt','Kolik z toho je tvoje, před zdaněním (Kč)','num',1],['date','Kdy','date',1],['note','Od koho nebo za co','text']]},
  acct:{h:'Kolik leží na účtu firmy',f:[['amt','Zůstatek (Kč)','num',1],['date','Ke dni','date',1]]},
@@ -299,6 +308,15 @@ function kidsSec(){const p=planOf('nik',wid(sel)),k=cfg().kid;let h='<h2>Děti</
   ${act.map(t=>`<button class="ln" data-it="${E(t.id)}"><b>Teď pracuje na: ${E(t.title)}</b><i>dal ho?</i></button>`).join('')}${ok.map(t=>`<button class="ln" data-it="${E(t.id)}"><b>${E(t.title)}</b><i>umí od ${dm(t.date)}</i></button>`).join('')}${act.length?'':'<button class="lk" style="padding-left:0" data-inew="trick">Zapsat trik, který chce umět</button>'}</div>`}
  $('#s-kids').innerHTML=h+'</div>'}
 
+/* food: ideas, never a plan. The texts are private (plans/food); each week shows another few of them */
+const foodTurn={},FOOD=[['b','Snídaně',2],['l','Oběd',2],['d','Večeře',4],['s','Svačina',2]];
+const few=(a,n,turn)=>{const L=a.length,from=(diff(mon(sel),'2026-12-28')/7+turn)*n;return Array.from({length:Math.min(n,L)},(_,i)=>(((from+i)%L)+L)%L)};
+function foodSec(){const F=S.plans.food||{},shop=items('shop').sort((a,b)=>!!a.done-!!b.done||(a.at||0)-(b.at||0)),tips=F.tips||[],kid=cfg().kid&&kidWeek(sel),any=FOOD.some(([k])=>F[k]?.length);
+ $('#s-food').innerHTML=`<h2>Jídlo</h2><p class="mu">Jen inspirace, žádný plán. Vezmi si, co se ti hodí.${kid?` ${E(cfg().kid.name)} je tenhle týden tady, počítej s porcí navíc.`:''}</p>
+ ${tips.length?`<div class="tips">${few(tips,3,foodTurn.tips||0).map(i=>`<p>${E(tips[i])}</p>`).join('')}</div><button class="lk" data-fmore="tips">Ukázat jiné tři</button>`:''}
+ <div class="cols"><div><div class="hd"><h3>Na co mít chuť</h3>${any?'<button class="lk" data-fmore="ideas">Jiné nápady</button>':''}</div>${any?FOOD.filter(([k])=>F[k]?.length).map(([k,n,c])=>`<h4>${n}</h4>${few(F[k],c,foodTurn.ideas||0).map(i=>{const x=F[k][i];return`<div class="ln"><div class="fd"><b>${E(x.n)}</b><p>${E(x.h)}</p></div>${x.s?.length?`<button class="lk" data-fadd="${k}:${i}" aria-label="Přidat na nákup: ${E(x.n)}">Na nákup</button>`:''}</div>`}).join('')}`).join(''):'<p class="empty">Nápady sem teprve přijdou.</p>'}</div>
+ <div><div class="hd"><h3>Nákupní seznam</h3>${shop.some(x=>x.done)?'<button class="lk" data-sclear="1">Smazat koupené</button>':''}</div>${shop.map(x=>`<div class="ln"><button class="ck" data-idone="${E(x.id)}" aria-pressed="${!!x.done}" aria-label="Koupeno: ${E(x.title)}"><span class="bx"></span></button><button class="tt" data-it="${E(x.id)}"><b>${E(x.title)}</b></button></div>`).join('')||'<p class="empty">Seznam je prázdný. Napiš, co chybí, nebo přidej suroviny u nápadu.</p>'}${quick('shop','Co koupit','Co koupit')}</div></div>`}
+
 const canSay='speechSynthesis'in window&&'SpeechSynthesisUtterance'in window;
 function say(t){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';u.rate=.85;const v=speechSynthesis.getVoices().find(v=>/^fr/i.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u)}
 function frSec(){const p=planOf('fr',wid(sel));if(!p)return $('#s-fr').innerHTML='<h2>Francouzština</h2><p class="empty">Fráze na tenhle týden ještě nejsou připravené.</p>';const kn=S.weeks[p.id]?.fr||[],even=+p.id.slice(5)%2===0;
@@ -335,7 +353,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-pk],[data-
 document.addEventListener('submit',e=>{const {pq,pn}=e.target.dataset||{};if(!pq&&!pn)return;e.preventDefault();
  if(pn){const t=e.target.querySelector('textarea'),o=packRead(t.value);if(!o.list.length)return toast('Seznam je zatím prázdný');if(save('items','pack-'+pn,{kind:'pack',ev:pn,...o})){t.value='';t.blur();paint()}return}
  const i=e.target.querySelector('input'),t=i.value.trim(),p=S.items[pq];if(!t||!p)return;if(save('items',pq,{...p,list:[...p.list,{id:newId(),g:'Ještě',t,own:true}]})){i.value='';paint();document.getElementById('pq-'+pq)?.focus({preventScroll:true})}});
-function more(){packSec();weekSec();podSec();kidsSec();frSec();bookSec();const k=JSON.stringify([items('vis').map(v=>[v.id,v.title,(v.img||'').length]),Object.keys(S.media||{}).length]);if(k!==visKey){visKey=k;visSec()}spyQ()}
+function more(){packSec();foodSec();weekSec();podSec();kidsSec();frSec();bookSec();const k=JSON.stringify([items('vis').map(v=>[v.id,v.title,(v.img||'').length]),Object.keys(S.media||{}).length]);if(k!==visKey){visKey=k;visSec()}spyQ()}
 document.addEventListener('click',e=>{if(e.target.closest('[data-acct]'))openIt('acct','acct')});
 
 /* ---------- where the data lives. Swap this part to move to another host ---------- */
