@@ -179,6 +179,8 @@ $('#editgoals').onclick=()=>{editing=!editing;draw()};
 document.addEventListener('toggle',e=>{const b=e.target.dataset?.b;if(b&&openBlock[b]!==e.target.open){openBlock[b]=e.target.open;const s=/^glow/.test(b)&&e.target.querySelector('small');if(s)s.textContent=s.textContent.replace(/(skrýt|ukázat kroky)$/,e.target.open?'skrýt':'ukázat kroky')}},true);
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const s=b.dataset;
  if(b.id==='addev')return openEv(null,sel);
+ if(s.go==='more')return menu(b.getAttribute('aria-expanded')!=='true');
+ if(s.go){menu(false);if(s.go==='left')return scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
  if(s.go)return document.getElementById(s.go).scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
  if(s.ev)return s.ev.startsWith('i:')?openIt(s.ev.slice(2)):openEv(s.ev);
  if(s.it)return openIt(s.it);
@@ -279,8 +281,8 @@ function podSec(){
  ${[...live.map(e=>`<button class="ln" data-ev="${E(e.id)}"><span>${pd(e.date).getDate()}. ${+e.date.slice(5,7)}.</span><b>${E(e.title)}</b><i></i></button>`),...eps.map(e=>`<button class="ln" data-it="${E(e.id)}"><span>${pd(e.date).getDate()}. ${+e.date.slice(5,7)}.</span><b>${E(e.title)}</b><i>${STATUS[e.status]||''}</i></button>`),...un.map(e=>`<button class="ln" data-it="${E(e.id)}"><span>?</span><b>${E(e.title)}</b><i>bez data</i></button>`)].join('')}${eps.length||un.length?'':'<p class="empty">Žádná epizoda tu zatím není. Přidej ji, nebo zařaď téma z banky.</p>'}</div>
  <div><h3>K zařízení</h3>${todo.map(x=>`<div class="ln"><button class="ck" data-idone="${E(x.id)}" aria-pressed="${!!x.done}" aria-label="Hotovo: ${E(x.title)}"><span class="bx"></span></button><button class="tt" data-it="${E(x.id)}"><b>${E(x.title)}</b><i>${x.date?'do '+dm(x.date):''}</i></button></div>`).join('')}${quick('todo','Nový úkol','Co je potřeba zařídit')}</div></div>
  <div class="cols"><div><h3>Banka témat</h3>${top.map(x=>`<div class="ln"><button class="tt" data-it="${E(x.id)}"><b>${E(x.title)}</b>${x.note?`<i>${E(x.note.slice(0,60))}</i>`:''}</button><button class="lk" data-iep="${E(x.id)}" aria-label="Zařadit do epizod: ${E(x.title)}">Zařadit</button></div>`).join('')||'<p class="empty">Napadne tě téma ve frontě na kafe? Patří sem.</p>'}${quick('topic','Nové téma','Nové téma')}</div>
- <div><h3>Banka tipů</h3>${tips.filter(x=>!x.done).map(tipL).join('')||'<p class="empty">Co bys doporučila posluchačkám? Knížka, místo, věc. Až tip v epizodě zazní, odškrtni ho.</p>'}${quick('tip','Nový tip','Nový tip')}${used.length?`<details id="used"${$('#used')?.open?' open':''}><summary>Použité tipy (${used.length})</summary>${used.map(tipL).join('')}</details>`:''}</div></div>
- <div id="mil"${GOAL?'':' hidden'}><div class="hd"><h3>${E(cfg().goalName||'Příjmy')}</h3><button class="lk" data-inew="inc">Přidat příjem</button></div><p class="big">${kc(sum)} <small>z ${kc(GOAL)} před zdaněním</small></p><div class="bar"><i style="width:${Math.min(100,sum/(GOAL||1)*100)}%"></i></div>
+ <div><h3>Banka tipů</h3>${tips.filter(x=>!x.done).map(tipL).join('')||'<p class="empty">Co bys doporučila posluchačkám? Knížka, místo, věc. Až tip v epizodě zazní, odškrtni ho.</p>'}${quick('tip','Nový tip','Nový tip')}${used.length?`<details id="used"${$('#used')?.open?' open':''}><summary>Použité tipy (${used.length})</summary>${used.map(tipL).join('')}</details>`:''}</div></div>`;
+ $('#s-mil').hidden=$('[data-go=s-mil]').hidden=!GOAL;$('#s-mil').innerHTML=`<div id="mil"><div class="hd"><h2>${E(cfg().goalName||'Příjmy')}</h2><button class="lk" data-inew="inc">Přidat příjem</button></div><p class="big">${kc(sum)} <small>z ${kc(GOAL)} před zdaněním</small></p><div class="bar"><i style="width:${Math.min(100,sum/(GOAL||1)*100)}%"></i></div>
  <p class="mu">${sum>=GOAL?'Máš to. Cíl je splněný.':left?`Zbývá ${kc(GOAL-sum)}, to je v průměru ${kc((GOAL-sum)/left)} měsíčně do konce roku.`:`Do cíle chybělo ${kc(GOAL-sum)}.`}</p>
  <div class="yr">${by.map((v,i)=>`<div title="${MN[i]}: ${kc(v)}"><span><i style="height:${v?Math.max(4,v/mx*100):0}%"></i></span><b>${i+1}.</b><small>${v?Math.round(v/1000)+' tis.':''}</small></div>`).join('')}</div>
  ${inc.slice(0,6).map(x=>`<button class="ln" data-it="${E(x.id)}"><span>${pd(x.date).getDate()}. ${+x.date.slice(5,7)}.</span><b>${kc(x.amt)}</b><i>${E(x.note)}</i></button>`).join('')}
@@ -308,8 +310,15 @@ function bookSec(){const a=items('book').sort((x,y)=>['now','want','read'].index
 /* the pins of the Pinterest board "2027 vision board", in its order */
 const BOARD=[['02','Cleaning and decluttering'],['03','Večer s LED maskou'],['04','Speak less, listen more. React less, observe more.'],['05','Buy less. Buy better.'],['06','Results require routine.'],['07','Clean space, clear mind.'],['08','I am reliable.'],['09','Žena v kanceláři'],['10','Kluk ve skoku přes zábradlí'],['11','Miminko s knížkou'],['12','Žena na běžeckém pásu'],['13','Dlouhé vlasy a černé sako'],['14','Žena v kavárně'],['15','Káva a čas pro sebe'],['16','Dlouhý vínový kabát'],['17','Elle parle français.'],['18','5 ways to raise a bilingual child'],['19','Knížka v posteli'],['20','Investice, svíčky a zápisník'],['21','Víno u ohně před chatou'],['22','Dětská ruka na okénku letadla'],['23','Dva mikrofony na dece'],['25','Loď na tyrkysovém moři'],['26','Žena na plachetnici'],['27','Pilates'],['28','Žena v posilovně'],['29','Dvě kamarádky s kávou']];
 function visSec(){const own=items('vis');$('#s-vis').innerHTML=`<div class="hd"><h2>Moje nástěnka</h2><button class="lk" data-inew="vis">Přidat obrázek</button></div><div class="board">${own.map(v=>`<button data-it="${E(v.id)}"><img src="${/^data:image\//.test(v.img||'')?E(v.img):''}" alt="${E(v.title)}"></button>`).join('')}${BOARD.map(([f,a])=>`${pic('v'+f)?`<img src="${pic('v'+f)}" alt="${E(a)}" loading="lazy">`:''}`).join('')}</div>`}
+/* the menu: on a phone the rest of the sections open above the bar; the current section is marked while scrolling */
+function menu(on){$('#sec').classList.toggle('open',on);$('[data-go=more]').setAttribute('aria-expanded',on)}
+document.addEventListener('click',e=>{if(!e.target.closest('#sec'))menu(false)});document.addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)});
+function spy(){const B=[...document.querySelectorAll('#sec [data-go]')].filter(b=>b.dataset.go!=='more'&&!b.hidden&&(b.dataset.go!=='day'||innerWidth<=1000)),y=Math.min(innerHeight*.25,150),end=innerHeight+scrollY>=document.documentElement.scrollHeight-4;
+ let on=B[0],top=-1e9;for(const b of B.slice(1)){const r=document.getElementById(b.dataset.go).getBoundingClientRect();if(r.height&&r.top<=y&&r.top>top){on=b;top=r.top}}if(end&&scrollY>0)on=B.at(-1);
+ for(const b of B)b===on?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current');$('[data-go=more]').classList.toggle('in',on.classList.contains('x'))}
+let spyT;const spyQ=()=>{cancelAnimationFrame(spyT);spyT=requestAnimationFrame(spy)};addEventListener('scroll',spyQ,{passive:true});addEventListener('resize',spyQ);
 let visKey;
-function more(){weekSec();podSec();kidsSec();frSec();bookSec();const k=JSON.stringify([items('vis').map(v=>[v.id,v.title,(v.img||'').length]),Object.keys(S.media||{}).length]);if(k!==visKey){visKey=k;visSec()}}
+function more(){weekSec();podSec();kidsSec();frSec();bookSec();const k=JSON.stringify([items('vis').map(v=>[v.id,v.title,(v.img||'').length]),Object.keys(S.media||{}).length]);if(k!==visKey){visKey=k;visSec()}spyQ()}
 document.addEventListener('click',e=>{if(e.target.closest('[data-acct]'))openIt('acct','acct')});
 
 /* ---------- where the data lives. Swap this part to move to another host ---------- */
@@ -321,7 +330,7 @@ async function claudeStore(){const[db,u]=await Promise.all([claude.use('db'),cla
  return{name:'claude',start(cb,bad){for(const c of COL)db.collection(root+c).limit(1000).onSnapshot(s=>{if(s.metadata?.hasPendingWrites)return;cb(c,Object.fromEntries(s.docs.map(x=>[x.id,x.data()])),s.metadata?.fromCache)},bad)},
   set(c,k,v){const path=root+c+'/'+k,p=(q[path]||Promise.resolve()).catch(()=>{}).then(()=>v===null?db.doc(path).delete():db.doc(path).set(JSON.parse(JSON.stringify(v))));q[path]=p;return p}}}
 const got=new Set();
-function take(c,data,cached){S[c]=data;if(!cached)got.add(c);if(!ready&&got.size===COL.length){ready=true;$('#foot').textContent='';if(FIRE)account()}draw()}
+function take(c,data,cached){S[c]=data;if(!cached)got.add(c);if(!ready&&got.size===COL.length){ready=true;$('#foot').textContent='';$('#foot').className='';if(FIRE)account()}draw()}
 /* only on the public address: sign out, and the one-time move of the data */
 function account(){const f=$('#foot');f.innerHTML='<button class="lk" id="out" style="padding-left:0">Odhlásit</button>';$('#out').onclick=()=>window.fireOut();
  if(S.settings.main)return;
@@ -330,7 +339,7 @@ function account(){const f=$('#foot');f.innerHTML='<button class="lk" id="out" s
 async function boot(){
  $('#dow').innerHTML=DN.map(x=>`<span>${x}</span>`).join('');
  $('#calwrap').insertAdjacentHTML('beforeend','<div class="key"><span>Povedený den je tmavší</span><span aria-hidden="true">'+[1,2,3,4].map(n=>`<i class="v${n}"></i>`).join('')+'</span><span id="kidkey" hidden><i style="background:var(--acc);width:4px"></i><span></span></span></div>');
- paint();$('#foot').textContent='Načítám tvoje data…';
+ paint();$('#foot').className='load';$('#foot').textContent='Načítám tvoje data…';
  const bad=()=>{$('#foot').textContent='Data se nepodařilo načíst. Zkus stránku načíst znovu.'};
  const slow=setTimeout(()=>{if(!ready)$('#foot').textContent='Načítání dat trvá déle než obvykle.'},10000);
  try{store=FIRE?await window.fireStore():window.claude?.use?await claudeStore():localStore();if(!store)throw 0;store.start((...a)=>{take(...a);if(ready)clearTimeout(slow)},bad)}catch(_){clearTimeout(slow);bad()}}
