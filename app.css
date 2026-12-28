@@ -146,5 +146,6 @@ dialog{border-radius:24px}#toast{border-radius:24px}#wkl .old{border-radius:14px
 #wkl .ck{width:32px}.ln+.empty{margin-top:14px}#s-kids .cols{align-items:start!important}
 @media(min-width:1001px){.c{min-height:clamp(80px,9.6vh,122px)}}
 #sec button[aria-current] svg,#sec button[aria-current]:hover svg,#sec button.in:hover svg{background:var(--esp);color:var(--on)}#more #s-vis .hd .lk{background:var(--paper)}#more #s-vis .hd .lk:hover{background:var(--l2)}
+#mov{background:#432E24;border-radius:16px;margin-top:12px;padding:14px 16px 8px}#mov .note{font-size:14px;color:var(--onm);margin-bottom:8px}
 
 #gate{min-height:100vh;display:grid;place-items:center;padding:24px}#g-form{width:min(380px,100%);display:grid;gap:14px}#gate h1{font-size:88px;margin-bottom:10px}#gate label{color:var(--mut);font-size:15px}#gate input{display:block;width:100%;min-height:48px;margin-top:4px;border:1px solid #CDBCAB;border-radius:12px;background:#fff;color:var(--ink);padding:8px 12px;font-size:16px}#g-msg{color:var(--acc);min-height:24px}
